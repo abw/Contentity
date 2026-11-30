@@ -115,10 +115,31 @@ sub _send_email {
 
     $self->debug_data( send => $args ) if DEBUG;
 
+    my $options = {
+        transport => $self->transport,
+    };
+
+    # look for an explicit return_path...
+    my $return = $args->{ return_path };
+
+    # otherwise use from from address...
+    if (! $return) {
+        # ...but only extract the email address part,
+        # e.g. Andy Wardley <abw@wardley.org> => abw@wardley.org
+        if ($args->{ from } =~ /<(.*?)>/) {
+            $return = $1;
+        }
+    }
+
+    if ($return) {
+        $options->{ from } = $return;
+    };
+
+    $self->debug_data( options => $options ) if DEBUG;
     eval {
         my $email = $self->generate_email($args);
         $self->debug_data( message => $email ) if DEBUG;
-        sendmail($email, { transport => $self->transport });
+        sendmail($email, $options);
     };
 
     return $@
